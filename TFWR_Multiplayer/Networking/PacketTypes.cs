@@ -10,7 +10,16 @@ namespace TFWR_Multiplayer.Networking
         HandshakeAck = 2,
         ModeChanged = 3,
         Ping = 4,
-        Pong = 5
+        Pong = 5,
+
+        // Mode 2: Shared Doc
+        CodeSyncRequest = 20, // Code (reliable): client requests all open scripts from host
+        CodeFileRequest = 21, // Code (reliable): client requests one file after a diff mismatch
+        CodeFullSync = 22,    // Code (reliable): full file text + hash + indent setting
+        CodeEditDiff = 23,    // Code (reliable): compact (start, deleteLen, insertText) + hash
+        CodeFileRename = 24,  // Code (reliable): (oldName, newName)
+        CodeFileDelete = 25,  // Code (reliable): (fileName)
+        PartnerCursor = 26    // Visual (unreliable): (fileName, caretIndex, isFocused)
     }
 
     public static class PacketCodec

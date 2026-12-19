@@ -2,6 +2,7 @@
 using Steamworks;
 using System;
 using System.Reflection;
+using TFWR_Multiplayer.Modes;
 using TFWR_Multiplayer.UI;
 using UnityEngine;
 
@@ -89,7 +90,10 @@ namespace TFWR_Multiplayer.Networking
         public static void BroadcastModeChange(string newMode)
         {
             if (_transport == null)
+            {
+                CodeSyncManager.OnModeChanged(newMode);
                 return;
+            }
 
             _transport.UpdateLobbyMode(newMode);
 
@@ -98,10 +102,14 @@ namespace TFWR_Multiplayer.Networking
                 byte[] pkt = PacketCodec.WritePacket(PacketType.ModeChanged, w => w.Write(newMode ?? "Disabled"));
                 _transport.Send(NetChannels.Control, pkt, reliable: true);
             }
+
+            CodeSyncManager.OnModeChanged(newMode);
         }
 
         public static void LeaveLobby()
         {
+            CodeSyncManager.Reset();
+
             if (_transport != null)
             {
                 _transport.Dispose();
@@ -118,6 +126,7 @@ namespace TFWR_Multiplayer.Networking
                 return;
 
             _transport.Poll(HandleIncomingMessage);
+            CodeSyncManager.Update();
 
             if (_transport != null && _transport.IsPeerConnected && Time.unscaledTime >= _nextPingTime)
             {
@@ -150,6 +159,7 @@ namespace TFWR_Multiplayer.Networking
             _transport.OnPeerDisconnected += () =>
             {
                 _lastRttMs = -1;
+                CodeSyncManager.Reset();
                 Plugin.Log?.LogInfo("[Multiplayer] Peer disconnected.");
             };
         }
@@ -167,6 +177,18 @@ namespace TFWR_Multiplayer.Networking
 
         private static void HandleIncomingMessage(byte channel, byte[] data)
         {
+            if (channel == NetChannels.Code)
+            {
+                CodeSyncManager.HandleCodePacket(data);
+                return;
+            }
+
+            if (channel == NetChannels.Visual)
+            {
+                CodeSyncManager.HandleVisualPacket(data);
+                return;
+            }
+
             if (channel != NetChannels.Control)
                 return;
 
@@ -220,8 +242,8 @@ namespace TFWR_Multiplayer.Networking
                                 return;
                             }
 
-                            ApplyRemoteMode(hostMode);
                             UpdateConnectedStatus(hostName);
+                            ApplyRemoteMode(hostMode);
                             Plugin.Log?.LogInfo($"[Multiplayer] Joined {hostName} (Mode={hostMode})");
                             break;
                         }
@@ -257,6 +279,7 @@ namespace TFWR_Multiplayer.Networking
 
             Plugin.MultiplayerMode.Value = mode;
             MultiplayerSettingsTab.SyncModeButtonText(mode);
+            CodeSyncManager.OnModeChanged(mode);
             Plugin.Log?.LogInfo($"[Multiplayer] Synced mode from host: {mode}");
         }
 
@@ -295,5 +318,4 @@ namespace TFWR_Multiplayer.Networking
                 LobbyManager.RegisterSteamInviteListener();
         }
     }
-
 }

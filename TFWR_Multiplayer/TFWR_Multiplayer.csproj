@@ -1,73 +1,52 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>netstandard2.1</TargetFramework>
-    <AssemblyName>TFWR_Multiplayer</AssemblyName>
-    <Product>Multiplayer For TFWR</Product>
-    <Version>1.0.0</Version>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <LangVersion>latest</LangVersion>
-    <RestoreAdditionalProjectSources>
-      https://api.nuget.org/v3/index.json;
-      https://nuget.bepinex.dev/v3/index.json;
-      https://nuget.samboy.dev/v3/index.json
-    </RestoreAdditionalProjectSources>
-    <RootNamespace>TFWR_Multiplayer</RootNamespace>
-	  
-	  <!-- Fallback path; override locally in TFWR_Multiplayer.csproj.user -->
-	  <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\The Farmer Was Replaced</GameDir>
-	  <ManagedDir>$(GameDir)\TheFarmerWasReplaced_Data\Managed</ManagedDir>
-	  <BepInExCoreDir>$(GameDir)\BepInEx\core</BepInExCoreDir>
-	  <PluginOutDir>$(GameDir)\BepInEx\plugins\TFWR_Multiplayer</PluginOutDir>
-  </PropertyGroup>
+	<PropertyGroup>
+		<TargetFramework>netstandard2.1</TargetFramework>
+		<AssemblyName>TFWR_Multiplayer</AssemblyName>
+		<RootNamespace>TFWR_Multiplayer</RootNamespace>
+		<Product>Multiplayer For TFWR</Product>
+		<Version>1.0.0</Version>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<LangVersion>latest</LangVersion>
 
+		<!-- Fallback path; override locally in TFWR_Multiplayer.csproj.user -->
+		<GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\The Farmer Was Replaced</GameDir>
+		<ManagedDir>$(GameDir)\TheFarmerWasReplaced_Data\Managed</ManagedDir>
+		<BepInExCoreDir>$(GameDir)\BepInEx\core</BepInExCoreDir>
+		<PluginOutDir>$(GameDir)\BepInEx\plugins\$(AssemblyName)</PluginOutDir>
+	</PropertyGroup>
+
+	<!-- Apply Private=false to all assembly references automatically -->
+	<ItemDefinitionGroup>
+		<Reference>
+			<Private>false</Private>
+		</Reference>
+	</ItemDefinitionGroup>
+
+	<!-- BepInEx & Harmony -->
 	<ItemGroup>
-		<!-- BepInEx & Harmony -->
 		<Reference Include="BepInEx">
 			<HintPath>$(BepInExCoreDir)\BepInEx.dll</HintPath>
-			<Private>false</Private>
 		</Reference>
 		<Reference Include="0Harmony">
 			<HintPath>$(BepInExCoreDir)\0Harmony.dll</HintPath>
-			<Private>false</Private>
 		</Reference>
+	</ItemGroup>
 
-		<!-- Game & Steamworks -->
-		<Reference Include="Core">
-			<HintPath>$(ManagedDir)\Core.dll</HintPath>
-			<Private>false</Private>
-		</Reference>
-		<Reference Include="com.rlabrecque.steamworks.net">
-			<HintPath>$(ManagedDir)\com.rlabrecque.steamworks.net.dll</HintPath>
-			<Private>false</Private>
-		</Reference>
-
-		<!-- Unity (add any extra UnityEngine.*.dll / Unity.TextMeshPro.dll modules as needed) -->
-		<Reference Include="UnityEngine">
-			<HintPath>$(ManagedDir)\UnityEngine.dll</HintPath>
-			<Private>false</Private>
-		</Reference>
-		<Reference Include="UnityEngine.CoreModule">
-			<HintPath>$(ManagedDir)\UnityEngine.CoreModule.dll</HintPath>
-			<Private>false</Private>
-		</Reference>
-		<Reference Include="UnityEngine.UI">
-			<HintPath>$(ManagedDir)\UnityEngine.UI.dll</HintPath>
-			<Private>false</Private>
-		</Reference>
-		<Reference Include="UnityEngine.TextRenderingModule">
-			<HintPath>$(ManagedDir)\UnityEngine.TextRenderingModule.dll</HintPath>
-			<Private>false</Private>
-		</Reference>
-		<Reference Include="Unity.TextMeshPro">
-			<HintPath>$(ManagedDir)\Unity.TextMeshPro.dll</HintPath>
-			<Private>false</Private>
-		</Reference>
+	<!-- Game, Steamworks, and Unity assemblies (picks up Utils.dll, Core.dll, UI, TMP, etc.) -->
+	<ItemGroup>
+		<Reference Include="$(ManagedDir)\*.dll"
+				   Exclude="$(ManagedDir)\mscorlib.dll;$(ManagedDir)\netstandard.dll;$(ManagedDir)\System.dll;$(ManagedDir)\System.*.dll;$(ManagedDir)\Mono.*.dll;$(ManagedDir)\Microsoft.*.dll" />
 	</ItemGroup>
 
 	<Target Name="DeployToPlugins" AfterTargets="Build" Condition="Exists('$(GameDir)\BepInEx\plugins')">
 		<MakeDir Directories="$(PluginOutDir)" />
 		<Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginOutDir)" SkipUnchangedFiles="true" />
+		<Copy SourceFiles="$(TargetDir)$(TargetName).pdb"
+			  DestinationFolder="$(PluginOutDir)"
+			  SkipUnchangedFiles="true"
+			  Condition="'$(Configuration)' == 'Debug' And Exists('$(TargetDir)$(TargetName).pdb')" />
 		<Message Text="Deployed $(TargetFileName) -&gt; $(PluginOutDir)" Importance="high" />
 	</Target>
+
 </Project>
