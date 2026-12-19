@@ -1,7 +1,8 @@
-﻿using System;
+﻿using HarmonyLib;
+using System;
 using System.Collections;
 using System.Reflection;
-using HarmonyLib;
+using TFWR_Multiplayer.Networking;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -30,7 +31,13 @@ namespace TFWR_Multiplayer.UI
         private static readonly MethodInfo ChangeCategoryMethod = AccessTools.Method(typeof(OptionMenu), "ChangeCategory", new[] { typeof(string) });
 
         private static Component _statusButton;
+        private static Component _modeButton;
         private static string _statusText = "Offline";
+        public static void SyncModeButtonText(string mode)
+        {
+            if (_modeButton != null)
+                SetButtonText(_modeButton, mode);
+        }
 
         public static void SetConnectionStatus(string status)
         {
@@ -77,6 +84,7 @@ namespace TFWR_Multiplayer.UI
         public static void ChangeCategoryPostfix(OptionMenu __instance, string newCategory)
         {
             _statusButton = null;
+            _modeButton = null;
 
             if (newCategory != TabName)
                 return;
@@ -92,8 +100,7 @@ namespace TFWR_Multiplayer.UI
         private static void BuildMultiplayerRows(Component buttonPrefab, RectTransform container)
         {
             // 1. Mode selector (cycles through modes)
-            Component modeButton = null;
-            modeButton = CreateActionRow(
+            _modeButton = CreateActionRow(
                 container,
                 buttonPrefab,
                 "Multiplayer Mode",
@@ -104,7 +111,8 @@ namespace TFWR_Multiplayer.UI
                     int nextIndex = (currentIndex + 1) % Modes.Length;
                     string nextMode = Modes[nextIndex];
                     Plugin.MultiplayerMode.Value = nextMode;
-                    SetButtonText(modeButton, nextMode);
+                    SetButtonText(_modeButton, nextMode);
+                    LobbyManager.BroadcastModeChange(nextMode);
                     Plugin.Log?.LogInfo("[Multiplayer] Mode set to: " + nextMode);
                 }
             );
@@ -114,25 +122,10 @@ namespace TFWR_Multiplayer.UI
             SetButtonInteractable(_statusButton, false);
 
             // 3. Lobby session buttons (wired to transport in the next step)
-            CreateActionRow(container, buttonPrefab, "Host Session", "Host Lobby", () =>
-            {
-                Plugin.Log?.LogInfo(string.Format(
-                    "[Multiplayer] Host Lobby clicked (Mode={0}, Loopback={1})",
-                    Plugin.MultiplayerMode.Value,
-                    Plugin.DevLoopback.Value
-                ));
-            });
-
-            CreateActionRow(container, buttonPrefab, "Invite Partner", "Invite Friend", () =>
-            {
-                Plugin.Log?.LogInfo("[Multiplayer] Invite Friend clicked.");
-            });
-
-            CreateActionRow(container, buttonPrefab, "Disconnect", "Leave Lobby", () =>
-            {
-                Plugin.Log?.LogInfo("[Multiplayer] Leave Lobby clicked.");
-                SetConnectionStatus("Offline");
-            });
+            CreateActionRow(container, buttonPrefab, "Host Session", "Host Lobby", () => LobbyManager.HostSession());
+            CreateActionRow(container, buttonPrefab, "Loopback Client", "Join Loopback", () => LobbyManager.JoinLoopback());
+            CreateActionRow(container, buttonPrefab, "Invite Partner", "Invite Friend", () => LobbyManager.InviteFriend());
+            CreateActionRow(container, buttonPrefab, "Disconnect", "Leave Lobby", () => LobbyManager.LeaveLobby());
 
             // 4. Option toggles
             CreateToggleRow(container, buttonPrefab, "Dev Loopback Test (127.0.0.1)", Plugin.DevLoopback.Value, val =>

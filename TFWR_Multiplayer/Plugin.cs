@@ -2,6 +2,7 @@
 using BepInEx.Logging;
 using BepInEx.Configuration;
 using HarmonyLib;
+using TFWR_Multiplayer.Networking;
 
 namespace TFWR_Multiplayer
 {
@@ -22,6 +23,16 @@ namespace TFWR_Multiplayer
         public static ConfigEntry<bool> DevLoopback { get; private set; }
         public static ConfigEntry<bool> SyncRemoteAudio { get; private set; }
         public static ConfigEntry<bool> ShowPartnerCursor { get; private set; }
+
+        private void Update()
+        {
+            LobbyManager.Update();
+        }
+
+        private void OnDestroy()
+        {
+            LobbyManager.Shutdown();
+        }
 
         private void Awake()
         {
